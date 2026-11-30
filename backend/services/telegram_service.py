@@ -1438,7 +1438,8 @@ class BotManager:
                 return
 
         # 功能一：訊息少於 10 字元且關鍵字無匹配 → 跳過
-        if len(text.strip()) < _MIN_TEXT_LEN:
+        # 例外：AI基本資訊群組裡命中基本資訊需求關鍵字的短句（例如「提供游戏清单」）照常處理
+        if len(text.strip()) < _MIN_TEXT_LEN and not _is_asset_kb_message(_group_setting, text):
             logger.debug(f"Bot {bot_id} 訊息長度 {len(text.strip())} < {_MIN_TEXT_LEN}，略過")
             return
 
@@ -1655,6 +1656,14 @@ def _refresh_chat_name(bot_id: int, chat_id: str, chat_name: str, db):
             db.commit()
         except Exception:
             db.rollback()
+
+
+def _is_asset_kb_message(group_setting, text: str) -> bool:
+    """該群組目前走基本資訊知識庫（AI 問答關、AI基本資訊開），且訊息命中基本資訊需求關鍵字。"""
+    if not group_setting or group_setting.ai_enabled or not group_setting.ai_material_enabled:
+        return False
+    from services.game_asset_service import detect_asset_kb_request
+    return detect_asset_kb_request(text)
 
 
 def _ensure_new_group_defaults(bot_id: int, chat_id: str, chat_name: str, chat_type: str, db):
