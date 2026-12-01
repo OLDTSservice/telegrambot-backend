@@ -160,17 +160,23 @@ def parse_whitelist_request(text: str) -> tuple[Optional[str], list[list[str]], 
     # 導致明明沒有同行值、應該落到下方逐行掃描分支的情況被錯誤攔截。
     _USERNAME_RE = re.compile(
         r'(?:Username|代理[帐账]号|User(?:name)?|后台帐号|帳號|后台账号|商[户戶]|ID)'
-        r'[ \t]*[：:][ \t]*([A-Za-z0-9][A-Za-z0-9_\-，, \t]*)',
+        r'[ \t]*[：:][ \t]*([A-Za-z0-9][A-Za-z0-9_\-，, \t]*'
+        r'(?:[/／][ \t]*[A-Za-z0-9][A-Za-z0-9_\-，, \t]*)*)',
         re.IGNORECASE
     )
     _TOKEN_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_\-]{3,}$')
+    # 斜線分隔的帳號寫法（例如「ZF849_sbogool / sbogool」）；整段只能由帳號字元與斜線組成，
+    # 排除網址、「/ZF849/JILI/CS ...」這類簽名行
+    _SLASH_LIST_RE = re.compile(
+        r'[A-Za-z0-9][A-Za-z0-9_\-]*(?:\s*[/／]\s*[A-Za-z0-9][A-Za-z0-9_\-]*)+')
     # 行內（非整行）尋找帳號 token 用：處理「標籤 帳號」以空白分隔、無冒號的格式
     # （例如 "代理账号/Username Ogpro_WANTOKBET777P_MYR"），此時整行含中英文標籤文字
     # 不會符合 _TOKEN_RE 的整行比對，需改用 findall 抓出行內獨立的帳號 token。
     _TOKEN_FINDALL_RE = re.compile(r'\b[A-Za-z0-9][A-Za-z0-9_\-]{3,}\b')
 
     def _extract_account_tokens(value: str) -> list[str]:
-        """從可能以逗號（全形/半形）分隔多個帳號的字串中，取出所有符合帳號格式的 token。"""
+        """從可能以逗號（全形/半形）分隔多個帳號的字串中，取出所有符合帳號格式的 token。
+        斜線分隔時只取含底線/破折號的多段帳號，避免「/ sbogool」這種單一詞彙比對到錯誤廠商。"""
         tokens = []
         for part in re.split(r'[，,]\s*', value.strip()):
             part = part.strip()
@@ -178,6 +184,11 @@ def parse_whitelist_request(text: str) -> tuple[Optional[str], list[list[str]], 
                 continue
             if _TOKEN_RE.match(part):
                 tokens.append(part)
+            elif _SLASH_LIST_RE.fullmatch(part):
+                tokens.extend(
+                    sub for sub in re.split(r'\s*[/／]\s*', part)
+                    if _TOKEN_RE.match(sub) and re.search(r'[_\-]', sub)
+                )
         return tokens
 
     all_usernames: list[str] = []
@@ -187,7 +198,11 @@ def parse_whitelist_request(text: str) -> tuple[Optional[str], list[list[str]], 
     matches = list(_USERNAME_RE.finditer(text))
     if matches:
         for _m in matches:
-            all_usernames.extend(_extract_account_tokens(_m.group(1)))
+            # 斜線兩側都沒有多段帳號時，沿用「只取斜線前那一段」
+            all_usernames.extend(
+                _extract_account_tokens(_m.group(1))
+                or _extract_account_tokens(re.split(r'[/／]', _m.group(1))[0])
+            )
         # 找最後一個 label 之後的行，若像帳號格式（英數底線，含逗號分隔多帳號）也納入；
         # 遇到 IP 行跳過但繼續掃描後續行，因為帳號清單不一定都排在 IP 之前
         rest = text[matches[-1].end():]

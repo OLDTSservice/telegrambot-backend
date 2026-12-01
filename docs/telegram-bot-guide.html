@@ -1163,7 +1163,10 @@
       <div class="callout" style="margin-top:8px">
         優先從訊息中擷取 <span class="code">Username / 帳號 / 后台账号 / 商户 / 商戶 / ID</span> 等標籤後方的帳號字串；
         標籤後方若以逗號（全形<span class="code">，</span>或半形<span class="code">,</span>）列出多個帳號，會全部個別解析
-        （例如 <span class="code">商户： SEA_NYG88_INR， SEA_NYG88_INR_SUB</span> 會拆成兩組帳號分別比對廠商）。
+        （例如 <span class="code">商户： SEA_NYG88_INR， SEA_NYG88_INR_SUB</span> 會拆成兩組帳號分別比對廠商）。<br>
+        帳號以斜線（<span class="code">/</span> 或 <span class="code">／</span>）分隔時，只取含底線／破折號的多段帳號
+        （例如 <span class="code">Agent: ZF849_sbogool / sbogool</span> 只取 <span class="code">ZF849_sbogool</span>），
+        避免單一詞彙比對到錯誤廠商；若是上述標籤且斜線兩側都不是多段帳號，沿用「只取斜線前面那一段」。<br>
         訊息裡若有<strong>多個獨立標籤區塊</strong>（例如同一則訊息複製貼上兩段申請格式，各自都有一行 <span class="code">代理账号/Username：xxx</span>），
         會掃描出<strong>所有</strong>符合標籤格式的地方，不會只取第一個。<br>
         若訊息<strong>沒有任何標籤</strong>，
