@@ -102,6 +102,7 @@ _NETWIN_TRIGGER_WORDS = (
     "suspicious betting", "opposite betting",
     "bet of this player is valid", "bet is valid", "bets are valid",
     "返奖是否正确", "返獎是否正確", "返奖是否正常", "返獎是否正常",
+    "任何异常", "任何異常", "any illegal",
 )
 
 
