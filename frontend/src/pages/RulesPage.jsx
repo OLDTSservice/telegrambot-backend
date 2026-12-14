@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react'
 import {
   Table, Button, Switch, Modal, Form, Input, Select,
-  Popconfirm, message, Space, Card, Typography, Empty,
+  Popconfirm, message, Space, Card, Typography, Empty, InputNumber,
 } from 'antd'
 import { PlusOutlined, EditOutlined, DeleteOutlined, CopyOutlined } from '@ant-design/icons'
-import { getRules, createRule, updateRule, deleteRule, getBots } from '../api'
+import { getRules, createRule, updateRule, deleteRule, getBots, updateBot } from '../api'
 
 const { TextArea } = Input
 const { Text } = Typography
@@ -22,6 +22,24 @@ export default function RulesPage({ user }) {
   const [copyingRule, setCopyingRule] = useState(null)
   const [copyTargetBotId, setCopyTargetBotId] = useState(null)
   const [copying, setCopying] = useState(false)
+  const [repeatMinutes, setRepeatMinutes] = useState(15)
+  const [savingRepeat, setSavingRepeat] = useState(false)
+
+  const selectedBot = bots.find(b => b.id === selectedBotId)
+  const savedRepeatMinutes = selectedBot?.keyword_repeat_window_minutes ?? 15
+
+  const saveRepeatMinutes = async () => {
+    setSavingRepeat(true)
+    try {
+      await updateBot(selectedBotId, { keyword_repeat_window_minutes: repeatMinutes })
+      message.success('已儲存')
+      await load()
+    } catch (err) {
+      message.error(err.response?.data?.detail || '儲存失敗')
+    } finally {
+      setSavingRepeat(false)
+    }
+  }
 
   const load = async () => {
     try {
@@ -48,6 +66,7 @@ export default function RulesPage({ user }) {
 
   const handleBotChange = (botId) => {
     setSelectedBotId(botId)
+    setRepeatMinutes(bots.find(b => b.id === botId)?.keyword_repeat_window_minutes ?? 15)
     loadRules(botId)
   }
 
@@ -205,6 +224,27 @@ export default function RulesPage({ user }) {
           )}
         </Space>
       </div>
+
+      {selectedBotId && (
+        <Space wrap style={{ marginBottom: 16 }}>
+          <Text>相同回覆間隔（分鐘）</Text>
+          <InputNumber
+            min={0} max={1440} precision={0}
+            value={repeatMinutes}
+            onChange={v => setRepeatMinutes(v)}
+            disabled={!canEdit(user)}
+          />
+          {canEdit(user) && (
+            <Button onClick={saveRepeatMinutes} loading={savingRepeat}
+              disabled={repeatMinutes === null || repeatMinutes === savedRepeatMinutes}>
+              儲存
+            </Button>
+          )}
+          <Text type="secondary" style={{ fontSize: 12.5 }}>
+            同一群組在此時間內再次觸發相同回覆時，改回「人員協助確認」，之後不再回覆；0 表示不限制。
+          </Text>
+        </Space>
+      )}
 
       {!selectedBotId ? (
         <Empty description="請先選擇機器人" style={{ padding: 48 }} />

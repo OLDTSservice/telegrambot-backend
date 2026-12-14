@@ -17,6 +17,32 @@ _no_match_ts: Dict[str, float] = {}
 _COOLDOWN_SECS = 10       # 無匹配冷卻秒數
 _MIN_TEXT_LEN  = 10       # 無匹配時最短回應字元數
 
+# ── 關鍵字規則重複回覆抑制（只給「關鍵字規則」使用）──────────
+# (bot_id, chat_id, 回覆內容) → [首次自動回覆時間, 時間內觸發次數]；存在記憶體，重啟／部署後歸零
+_kw_reply_state: Dict[tuple, list] = {}
+_KW_REPEAT_DEFAULT_MINUTES = 15
+_KW_REPEAT_MAX_MINUTES = 1440
+
+
+def _keyword_repeat_hit(key: tuple, window_minutes: int) -> int:
+    """回傳這是時間窗內第幾次觸發同一段關鍵字回覆（2 以上）；
+    0＝時間窗內沒回覆過（含功能關閉），照常回覆。"""
+    state = _kw_reply_state.get(key)
+    if window_minutes <= 0 or not state or time.time() - state[0] >= window_minutes * 60:
+        return 0
+    state[1] += 1
+    return state[1]
+
+
+def _remember_keyword_reply(key: tuple, window_minutes: int):
+    if window_minutes <= 0:
+        return
+    now = time.time()
+    for k, v in list(_kw_reply_state.items()):      # 順手清掉過期紀錄，避免無限成長
+        if now - v[0] >= _KW_REPEAT_MAX_MINUTES * 60:
+            _kw_reply_state.pop(k, None)
+    _kw_reply_state[key] = [now, 1]
+
 # 收回指令（回覆機器人自己的訊息 + 打出以下任一詞，且發送者在管理員名單內才會生效）
 _UNDO_COMMANDS = {"收回", "撤回", "undo", "recall"}
 
@@ -1422,8 +1448,31 @@ class BotManager:
         import re as _re
         _is_chinese = bool(_re.search(r'[一-鿿㐀-䶿]', text))
 
+        _kw_window = bot_record.keyword_repeat_window_minutes
+        if _kw_window is None:
+            _kw_window = _KW_REPEAT_DEFAULT_MINUTES
+
         for rule in rules:
             if rule.keyword.lower() in text.lower():
+                # 時間窗內同群組已自動回過同一段內容（中英文版視為同一段）→ 不重發、不建工單：
+                # 第 2 次回轉人工訊息，第 3 次起靜默，皆記入無解答紀錄
+                _kw_key = (bot_id, chat_id, rule.reply_message)
+                _kw_repeat = _keyword_repeat_hit(_kw_key, _kw_window)
+                if _kw_repeat:
+                    logger.info(f"Bot {bot_id} 關鍵字規則「{rule.keyword}」{_kw_window} 分鐘內第 {_kw_repeat} 次觸發，不重複回覆")
+                    if is_managed:
+                        # 管控模式：訊息留給人員查看，但不再建立相同的待發送回覆
+                        _save_live_message(bot_id, chat_id, chat_name, chat_type,
+                                           sender_id, sender_name, text, db,
+                                           telegram_message_id=tg_msg_id)
+                    elif _kw_repeat == 2 and not (_group_setting and _group_setting.silent_no_answer):
+                        await update.message.reply_text(
+                            "您好，人員將會協助確認，請稍後" if _is_chinese
+                            else "Hello, our team will assist you shortly. Please wait."
+                        )
+                        _record_group_stat(bot_id, chat_id, chat_name, chat_type, db)
+                    _save_no_answer_log(bot_id, chat_id, chat_name, text, db)
+                    return
                 reply_text = (
                     rule.reply_message
                     if _is_chinese or not rule.reply_message_en
@@ -1441,6 +1490,7 @@ class BotManager:
                     _record_group_stat(bot_id, chat_id, chat_name, chat_type, db)
                     if _ticket_creation_enabled:
                         threading.Thread(target=_create_freshdesk_ticket_bg, args=(text, reply_text, chat_name, bot_id, chat_id, chat_type, "keyword_rule"), daemon=True).start()
+                _remember_keyword_reply(_kw_key, _kw_window)
                 return
 
         # 功能一：訊息少於 10 字元且關鍵字無匹配 → 跳過

@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 from typing import Optional, List, Dict
 from datetime import datetime
 
@@ -74,6 +74,7 @@ class BotUpdate(BaseModel):
     netwin_reply_en: Optional[str] = None
     netwin_reply_delay_seconds: Optional[int] = None
     netwin_rtp_threshold: Optional[float] = None
+    keyword_repeat_window_minutes: Optional[int] = Field(None, ge=0, le=1440)
 
 
 class BotOut(BotBase):
@@ -95,6 +96,7 @@ class BotOut(BotBase):
     netwin_reply_en: Optional[str] = None
     netwin_reply_delay_seconds: int = 30
     netwin_rtp_threshold: Optional[float] = None
+    keyword_repeat_window_minutes: Optional[int] = 15
     created_at: datetime
     updated_at: datetime
 

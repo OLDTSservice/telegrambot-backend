@@ -54,6 +54,8 @@ class TelegramBot(Base):
     # 沒手動設定前視同功能尚未設定齊全，比照缺 API 憑證的處理方式直接轉人工，不會自己套用
     # 一個沒人核准過的門檻。
     netwin_rtp_threshold = Column(Float, nullable=True)
+    # 關鍵字規則：同一群組在幾分鐘內，相同回覆只自動發一次（0＝不限制）
+    keyword_repeat_window_minutes = Column(Integer, default=15)
 
     keyword_rules = relationship("KeywordRule", back_populates="bot", cascade="all, delete-orphan")
     knowledge_docs = relationship("KnowledgeDoc", back_populates="bot", cascade="all, delete-orphan")

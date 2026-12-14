@@ -71,6 +71,7 @@ def _migrate_columns():
         "ALTER TABLE telegram_bots ADD COLUMN netwin_reply_en TEXT",
         "ALTER TABLE telegram_bots ADD COLUMN netwin_reply_delay_seconds INTEGER DEFAULT 30",
         "ALTER TABLE telegram_bots ADD COLUMN netwin_rtp_threshold FLOAT",
+        "ALTER TABLE telegram_bots ADD COLUMN keyword_repeat_window_minutes INTEGER DEFAULT 15",
         "ALTER TABLE netwin_query_logs ADD COLUMN rtp FLOAT",
         # Teams 機器人改為個人帳號輪詢模式
         "ALTER TABLE teams_bots ADD COLUMN refresh_token TEXT",

@@ -18,6 +18,7 @@ _BOT_FIELD_PAGES = {
     "netwin_api_base_url": _NETWIN_PAGES, "netwin_threshold": _NETWIN_PAGES, "netwin_reply_zh": _NETWIN_PAGES,
     "netwin_reply_en": _NETWIN_PAGES, "netwin_reply_delay_seconds": _NETWIN_PAGES,
     "netwin_rtp_threshold": _NETWIN_PAGES,
+    "keyword_repeat_window_minutes": ("telegram_bots", "telegram_rules"),
 }
 
 
@@ -64,7 +65,7 @@ def create_bot(payload: schemas.BotCreate, db: Session = Depends(get_db), _=Depe
 def update_bot(bot_id: int, payload: schemas.BotUpdate, db: Session = Depends(get_db),
                current_user=Depends(require_page_edit("telegram_bots", "telegram_live",
                                                       "telegram_whitelist", "telegram_whitelist_new",
-                                                      "telegram_netwin"))):
+                                                      "telegram_netwin", "telegram_rules"))):
     ensure_field_permissions(current_user, payload.model_dump(exclude_unset=True).keys(),
                              _BOT_FIELD_PAGES, ("telegram_bots",))
     bot = db.query(models.TelegramBot).filter(models.TelegramBot.id == bot_id).first()
@@ -119,6 +120,8 @@ def update_bot(bot_id: int, payload: schemas.BotUpdate, db: Session = Depends(ge
         bot.netwin_reply_delay_seconds = payload.netwin_reply_delay_seconds
     if payload.netwin_rtp_threshold is not None:
         bot.netwin_rtp_threshold = payload.netwin_rtp_threshold
+    if payload.keyword_repeat_window_minutes is not None:
+        bot.keyword_repeat_window_minutes = payload.keyword_repeat_window_minutes
     if payload.is_enabled is not None:
         bot.is_enabled = payload.is_enabled
         if payload.is_enabled:
