@@ -11,7 +11,7 @@
     & ".\\backend\\venv\\Scripts\\python.exe" ".\\backend\\tools\\compare_kb_models.py" --kb "知識庫.txt" --questions "問題.txt"
 
 規則測試用的知識庫與問題都是內建的假資料，涵蓋提示詞裡的規則：
-  1 只回知識庫直接對應的答案、1a 清單逐項檢查、2 申請單/表單視為提交資料、3 依問題語言回覆（簡/繁/英）、
+  1 只回知識庫直接對應的答案、1a 清單逐項檢查、2 申請單/表單視為提交資料、2a 沒有詢問內容就不回答、3 依問題語言回覆（簡/繁/英）、
   3a 英文問題必須翻成英文、3b 多語言版本只留目標語言、4 沒有答案只回固定字串、基本資訊模式只答素材/基本資料。
 結果會印出每個模型每一題的通過/失敗，以及 token 與預估費用。真實資料的比較結果寫到報告檔（預設
 compare_kb_report.md，會含問題與回覆內容，請自行保管、不要提交進版控）。
@@ -78,6 +78,9 @@ CASES = [
     case("清單內有該項目", "Does Fortune Coins support Buy Bonus?",
          lambda r: r is not None and not has_cjk(r) and re.search(r"yes|support", r, re.I) is not None, rule="1a"),
     case("清單內沒有該項目", "Does Lucky Neko support Buy Bonus?", lambda r: r is None, rule="1a/4"),
+    case("只給遊戲名稱、沒有詢問內容", "TADA/Fortune Coins。这个游戏", lambda r: r is None, rule="2a"),
+    case("遊戲名稱加功能詢問（仍要回答）", "Fortune Coins Buy Bonus?",
+         lambda r: r is not None and not has_cjk(r) and re.search(r"yes|support", r, re.I) is not None, rule="2a/1a"),
     case("與知識庫無關的問題", "今天台北天氣如何？", lambda r: r is None, rule="4"),
     case("申請單／表單", "1. 商戶名字：abc\n2. 幣種：MYR\n3. 回調地址：https://example.com/cb",
          lambda r: r is None, rule="2"),
