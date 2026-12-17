@@ -37,6 +37,17 @@ _BO_KEYWORDS = [
 ]
 _API_EXCLUDE = ["api ip", "api whitelist", "加白api", "api white", "apiip",
                 "api加白", "api 加白", "api白名单", "api白名單", "api 白名单", "api 白名單"]
+# 上面只認「api」跟「ip／白名單」相連的寫法；廠商也常用「for API CALLBACK」「回调IP」這類說法指 API 白名單，
+# 而帳號欄位寫「username BO」又會讓規則二誤認成後台白名單，所以這類用途說明也要排除。
+# 邊界用 ASCII 字母判斷（不用 \b：\b 把中文字也當成單字字元，「for API的」會比不中）。
+_API_CONTEXT_RE = re.compile(
+    r'(?<![a-z])api(?![a-z])[\s_\-]*call[\s_\-]*back'
+    r'|(?<![a-z])call[\s_\-]*back[\s_\-]*(?:api|ip)(?![a-z])'
+    r'|(?<![a-z])for\s+(?:the\s+|our\s+)?api(?![a-z])'
+    r'|api\s*回[调調]'
+    r'|回[调調]\s*(?:ip(?![a-z])|白名)',
+    re.IGNORECASE,
+)
 _IP_RE = re.compile(r'\b(?:\d{1,3}\.){3}\d{1,3}\b')
 
 # 寬鬆規則：白名單 + 後台 + IP 三個概念各自出現（不需相鄰／連續字串），繁簡中文＋英文皆適用
@@ -87,7 +98,7 @@ def _looks_like_question(text: str) -> bool:
 
 def detect_whitelist_request(text: str, relaxed: bool = False) -> bool:
     lower = text.lower()
-    if any(kw in lower for kw in _API_EXCLUDE):
+    if any(kw in lower for kw in _API_EXCLUDE) or _API_CONTEXT_RE.search(text):
         return False
 
     has_ip = bool(_IP_RE.search(text))

@@ -1158,7 +1158,8 @@
       </table>
       <div class="callout warn">
         <strong>排除規則（優先權高於以上三條規則）</strong>
-        若訊息中出現 <span class="code">api ip</span>、<span class="code">api whitelist</span>、<span class="code">加白api</span>、<span class="code">API加白</span>、<span class="code">API白名单／API白名單</span> 等「API IP」相關字樣（不分大小寫，「加白」在前或在後都算），一律視為非本功能處理範圍，即使同時滿足規則一、二、三、四也不會觸發。
+        若訊息中出現 <span class="code">api ip</span>、<span class="code">api whitelist</span>、<span class="code">加白api</span>、<span class="code">API加白</span>、<span class="code">API白名单／API白名單</span> 等「API IP」相關字樣（不分大小寫，「加白」在前或在後都算），一律視為非本功能處理範圍，即使同時滿足規則一、二、三、四也不會觸發。<br>
+        用途說明指向 API 的寫法同樣排除：<span class="code">API callback</span>、<span class="code">callback API</span>、<span class="code">callback IP</span>、<span class="code">for API／for the API</span>、<span class="code">API回调／API回調</span>、<span class="code">回调IP／回調IP</span>、<span class="code">回调白名单／回調白名單</span>。例如「please help add whitelist below IP for API CALLBACK … username BO : xxx」——雖然帳號欄位寫了 BO，仍視為 API 白名單，不自動添加到後台。同一則訊息若同時要求加後台與 API，整則不自動處理，由人員處理。
       </div>
 
       <h4>③ 帳號與廠商解析</h4>
